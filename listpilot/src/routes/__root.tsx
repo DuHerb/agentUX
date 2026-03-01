@@ -5,6 +5,8 @@ import {
   createRootRoute,
 } from '@tanstack/react-router'
 import { MantineProvider, ColorSchemeScript } from '@mantine/core'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { useState } from 'react'
 
 import appCss from '../styles.css?url'
 import mantineCss from '@mantine/core/styles.css?url'
@@ -41,9 +43,13 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 }
 
 function RootLayout() {
+  const [queryClient] = useState(() => new QueryClient())
+
   return (
-    <MantineProvider>
-      <Outlet />
-    </MantineProvider>
+    <QueryClientProvider client={queryClient}>
+      <MantineProvider>
+        <Outlet />
+      </MantineProvider>
+    </QueryClientProvider>
   )
 }
