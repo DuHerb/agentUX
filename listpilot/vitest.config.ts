@@ -8,6 +8,7 @@ export default defineConfig({
     setupFiles: ['./tests/setup.ts'],
     include: ['tests/**/*.test.ts', 'tests/**/*.test.tsx'],
     environmentMatchGlobs: [
+      ['tests/components/**/*.test.tsx', 'jsdom'],
       ['tests/**/*.component.test.tsx', 'jsdom'],
     ],
   },

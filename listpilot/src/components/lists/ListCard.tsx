@@ -1,5 +1,19 @@
 import { Card, Text, Group, Badge, Stack, ActionIcon, Divider } from '@mantine/core'
-import { ListItem } from './ListItem'
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core'
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable'
+import { SortableListItem } from './SortableListItem'
 import { ListItemInput } from './ListItemInput'
 
 interface ItemData {
@@ -20,6 +34,7 @@ interface ListCardProps {
   onAddItem: (listId: string, text: string) => void
   onEditList: (listId: string) => void
   onDeleteList: (listId: string) => void
+  onReorderItems?: (listId: string, orderedIds: string[]) => void
 }
 
 export function ListCard({
@@ -32,6 +47,7 @@ export function ListCard({
   onAddItem,
   onEditList,
   onDeleteList,
+  onReorderItems,
 }: ListCardProps) {
   const completedCount = items.filter((i) => i.completed).length
   const totalCount = items.length
@@ -41,6 +57,27 @@ export function ListCard({
     if (a.completed === b.completed) return 0
     return a.completed ? 1 : -1
   })
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
+  )
+
+  function handleDragEnd(event: DragEndEvent) {
+    const { active, over } = event
+    if (!over || active.id === over.id || !onReorderItems) return
+
+    const oldIndex = sortedItems.findIndex((i) => i.id === active.id)
+    const newIndex = sortedItems.findIndex((i) => i.id === over.id)
+    if (oldIndex === -1 || newIndex === -1) return
+
+    const reordered = [...sortedItems]
+    const [moved] = reordered.splice(oldIndex, 1)
+    reordered.splice(newIndex, 0, moved)
+    onReorderItems(id, reordered.map((i) => i.id))
+  }
 
   return (
     <Card
@@ -85,16 +122,27 @@ export function ListCard({
         </Group>
       </Group>
 
-      <Stack gap="xs">
-        {sortedItems.map((item) => (
-          <ListItem
-            key={item.id}
-            {...item}
-            onToggle={onToggleItem}
-            onDelete={onDeleteItem}
-          />
-        ))}
-      </Stack>
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragEnd={handleDragEnd}
+      >
+        <SortableContext
+          items={sortedItems.map((i) => i.id)}
+          strategy={verticalListSortingStrategy}
+        >
+          <Stack gap="xs">
+            {sortedItems.map((item) => (
+              <SortableListItem
+                key={item.id}
+                {...item}
+                onToggle={onToggleItem}
+                onDelete={onDeleteItem}
+              />
+            ))}
+          </Stack>
+        </SortableContext>
+      </DndContext>
 
       {totalCount > 0 && <Divider my="xs" />}
 

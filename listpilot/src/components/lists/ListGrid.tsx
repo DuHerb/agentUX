@@ -24,6 +24,7 @@ interface ListGridProps {
   onEditList: (listId: string) => void
   onDeleteList: (listId: string) => void
   onCreateList: () => void
+  onReorderItems?: (listId: string, orderedIds: string[]) => void
 }
 
 export function ListGrid({
@@ -34,6 +35,7 @@ export function ListGrid({
   onEditList,
   onDeleteList,
   onCreateList,
+  onReorderItems,
 }: ListGridProps) {
   if (lists.length === 0) {
     return (
@@ -78,6 +80,7 @@ export function ListGrid({
             onAddItem={onAddItem}
             onEditList={onEditList}
             onDeleteList={onDeleteList}
+            onReorderItems={onReorderItems}
           />
         ))}
       </SimpleGrid>
