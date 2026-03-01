@@ -9,10 +9,10 @@
     "dev": "bun --bun vite dev --port 3000",
     "build": "bun --bun vite build",
     "start": "bun run .output/server/index.mjs",
-    "test": "vitest run",
-    "test:watch": "vitest",
+    "test": "bun --bun vitest run",
+    "test:watch": "bun --bun vitest",
     "test:e2e": "playwright test",
-    "test:all": "vitest run && playwright test",
+    "test:all": "bun --bun vitest run && playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "bun run db/migrate.ts",
     "db:seed": "bun run db/seed.ts"
@@ -33,6 +33,7 @@
     "zod": "^4.3.5"
   },
   "devDependencies": {
+    "@esbuild/darwin-arm64": "0.27.3",
     "@playwright/test": "^1.58.2",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
@@ -42,6 +43,7 @@
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^5.0.4",
     "drizzle-kit": "^0.31.9",
+    "esbuild": "0.27.3",
     "jsdom": "^28.1.0",
     "typescript": "^5.7.2",
     "vite": "^7.1.7",
