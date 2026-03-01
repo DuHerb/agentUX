@@ -1,0 +1,161 @@
+# ListPilot — Project Conventions
+
+## Stack
+
+| Layer | Package | Version | Import Path |
+|---|---|---|---|
+| Runtime | Bun | latest | — |
+| Framework | TanStack Start | beta | `@tanstack/react-start`, `@tanstack/react-start/plugin/vite` |
+| Router | TanStack Router | latest | `@tanstack/react-router` |
+| AI SDK | TanStack AI | alpha | `@tanstack/ai`, `@tanstack/ai-react`, `@tanstack/ai-anthropic` |
+| UI Components | Mantine | v7 | `@mantine/core`, `@mantine/hooks` |
+| CSS | Tailwind CSS | v4 | `@tailwindcss/vite` |
+| ORM | Drizzle ORM | latest | `drizzle-orm`, `drizzle-orm/bun-sqlite` |
+| Database | SQLite | bun:sqlite | `bun:sqlite` |
+| Validation | Zod | latest | `zod` |
+| Testing | Vitest | latest | `vitest` |
+| Component Testing | Testing Library | latest | `@testing-library/react` |
+| E2E Testing | Playwright | latest | `@playwright/test` |
+
+## Commands
+
+```bash
+bun --bun vite dev          # Dev server (HMR workaround for issue #6034)
+bun --bun vite build        # Production build
+bun run .output/server/index.mjs  # Start production server
+vitest run                  # Unit/integration tests
+vitest                      # Watch mode
+playwright test             # E2E tests
+drizzle-kit generate        # Generate migrations
+bun run db/migrate.ts       # Run migrations
+bun run db/seed.ts          # Seed dev data
+```
+
+## Architecture Conventions
+
+### Server Functions (TanStack Start)
+
+Server functions use the builder pattern — NOT the old positional-argument syntax:
+
+```typescript
+// CORRECT — builder pattern
+import { createServerFn } from '@tanstack/react-start';
+import { z } from 'zod';
+
+export const getList = createServerFn()
+  .validator(z.object({ id: z.string() }))
+  .handler(async ({ data }) => {
+    return findListById(db, data.id);
+  });
+
+// WRONG — old syntax, do NOT use
+export const getList = createServerFn('GET', async (id: string) => { ... });
+```
+
+### Data Access — NO Repository Interfaces
+
+Drizzle queries live as plain exported functions in `db/queries/<domain>.ts`. No repository interfaces, no classes, no DI container.
+
+All query functions take the db instance as their first parameter for testability:
+
+```typescript
+// db/queries/lists.ts
+import { db as defaultDb } from '../index';
+
+export async function findListsByUser(db: DrizzleDB, userId: string) {
+  return db.select().from(lists).where(eq(lists.userId, userId));
+}
+```
+
+### AI Adapter — The One Sanctioned Abstraction
+
+The AI adapter IS an interface. This is the only place we use the repository/interface pattern.
+Types live in `app/ai/adapters/types.ts`, implementations in `app/ai/adapters/<sdk>-adapter.ts`.
+
+```typescript
+interface IChatAdapter {
+  createStream(options: ChatStreamOptions): Response;
+}
+
+interface IChatClientAdapter {
+  useChat(options: ChatHookOptions): ChatHookReturn;
+}
+```
+
+### UI Conventions
+
+- **Mantine** for all UI components (buttons, inputs, cards, modals, etc.)
+- **Tailwind** for layout utilities only (flex, grid, spacing, responsive)
+- Do NOT use Tailwind for colors, typography, or component-level styling — Mantine owns those
+- `data-testid` on ALL interactive elements — hard requirement
+
+```tsx
+// CORRECT
+<Button data-testid="create-list-btn" onClick={handleCreate}>
+  Create List
+</Button>
+
+// WRONG — missing data-testid
+<Button onClick={handleCreate}>Create List</Button>
+```
+
+### Vite Config
+
+TanStack Start is a Vite plugin. The config uses `tanstackStart()` + `nitro()` + `tailwindcss()` + `viteReact()`:
+
+```typescript
+import { defineConfig } from 'vite';
+import { tanstackStart } from '@tanstack/react-start/plugin/vite';
+import { nitro } from 'nitro/vite';
+import viteReact from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
+
+export default defineConfig({
+  plugins: [
+    tanstackStart(),
+    nitro({ preset: 'bun' }),
+    tailwindcss(),
+    viteReact(),
+  ],
+});
+```
+
+### Testing
+
+- `createTestDb()` — in-memory SQLite for isolated DB tests
+- `seedTestUser()` — creates a user with known credentials
+- `seedTestLists()` — creates sample lists/items for a user
+- Stub adapter for deterministic E2E tests (no real LLM calls)
+
+### File Structure
+
+```
+listpilot/
+  app/
+    routes/           # TanStack Router file-based routes
+    components/       # React components
+    ai/
+      adapters/       # IChatAdapter interface + implementations
+        types.ts
+        tanstack-ai-adapter.ts
+      tools/          # Server tool definitions
+      system-prompt.ts
+    server/           # Server functions (createServerFn)
+  db/
+    schema.ts         # Drizzle table definitions
+    index.ts          # DB connection
+    migrate.ts        # Migration runner
+    seed.ts           # Dev seed data
+    queries/          # Plain query functions
+      users.ts
+      lists.ts
+      items.ts
+      conversations.ts
+      messages.ts
+    migrations/       # Generated by drizzle-kit
+  tests/
+    helpers/          # Test utilities
+    unit/             # Unit tests
+    integration/      # Integration tests
+    e2e/              # Playwright tests
+```
