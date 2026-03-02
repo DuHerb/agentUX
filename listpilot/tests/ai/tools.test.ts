@@ -5,6 +5,8 @@ import {
   addItemTool,
   removeItemTool,
   toggleItemTool,
+  highlightItemTool,
+  showTooltipTool,
   createServerTools,
 } from '../../src/ai/tools'
 
@@ -48,15 +50,36 @@ describe('AI Tool Definitions', () => {
     expect(schema.required).toContain('itemId')
   })
 
-  it('createServerTools returns all 5 tools for a user', () => {
+  it('highlightItemTool has correct name and required input schema', () => {
+    expect(highlightItemTool.name).toBe('highlight_item')
+    expect(highlightItemTool.description).toBeTruthy()
+    const schema = highlightItemTool.inputSchema as any
+    expect(schema.properties.itemId).toBeDefined()
+    expect(schema.required).toContain('itemId')
+  })
+
+  it('showTooltipTool has correct name and required input schema', () => {
+    expect(showTooltipTool.name).toBe('show_tooltip')
+    expect(showTooltipTool.description).toBeTruthy()
+    const schema = showTooltipTool.inputSchema as any
+    expect(schema.properties.targetId).toBeDefined()
+    expect(schema.properties.text).toBeDefined()
+    expect(schema.required).toContain('targetId')
+    expect(schema.required).toContain('text')
+  })
+
+  it('createServerTools returns all 8 tools for a user', () => {
     const tools = createServerTools('test-user-id')
-    expect(tools).toHaveLength(5)
+    expect(tools).toHaveLength(8)
     const names = tools.map((t) => t.name)
     expect(names).toContain('get_lists')
     expect(names).toContain('create_list')
     expect(names).toContain('add_item')
     expect(names).toContain('remove_item')
     expect(names).toContain('toggle_item')
+    expect(names).toContain('highlight_list')
+    expect(names).toContain('highlight_item')
+    expect(names).toContain('show_tooltip')
   })
 
   it('createServerTools returns tools with execute functions', () => {
@@ -74,6 +97,8 @@ describe('AI Tool Definitions', () => {
       addItemTool,
       removeItemTool,
       toggleItemTool,
+      highlightItemTool,
+      showTooltipTool,
     ]
     for (const def of defs) {
       expect(def.description.length).toBeGreaterThan(10)

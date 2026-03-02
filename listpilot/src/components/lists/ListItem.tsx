@@ -1,4 +1,8 @@
+import { useMemo } from 'react'
 import { Checkbox, Group, Text, ActionIcon, Badge } from '@mantine/core'
+import { useAgentReadable } from '../../agent/hooks/useAgentReadable'
+import { useAgentEffects } from '../../agent/hooks/useAgentEffects'
+import { AgentCallout } from '../ui/AgentCallout'
 
 interface ListItemProps {
   id: string
@@ -19,48 +23,65 @@ export function ListItem({
   onToggle,
   onDelete,
 }: ListItemProps) {
+  const readableData = useMemo(
+    () => ({ text, completed, quantity }),
+    [text, completed, quantity],
+  )
+  useAgentReadable({
+    id: `item:${id}`,
+    description: `Item "${text}"`,
+    data: readableData,
+  })
+  const { isHighlighted, tooltipText, clearEffects } = useAgentEffects(`item:${id}`)
+
   return (
-    <Group
-      gap="xs"
-      wrap="nowrap"
-      data-testid={`list-item-${id}`}
-    >
-      <Checkbox
-        checked={completed}
-        onChange={() => onToggle(id)}
-        data-testid={`toggle-item-${id}`}
-        aria-label={`Toggle ${text}`}
-      />
-      <div className="flex-1 min-w-0">
-        <Text
-          size="sm"
-          td={completed ? 'line-through' : undefined}
-          c={completed ? 'dimmed' : undefined}
-          truncate
-        >
-          {text}
-        </Text>
-        {note && (
-          <Text size="xs" c="dimmed" truncate>
-            {note}
-          </Text>
-        )}
-      </div>
-      {quantity && quantity > 1 && (
-        <Badge size="sm" variant="light">
-          x{quantity}
-        </Badge>
-      )}
-      <ActionIcon
-        variant="subtle"
-        color="red"
-        size="sm"
-        onClick={() => onDelete(id)}
-        data-testid={`delete-item-${id}`}
-        aria-label={`Delete ${text}`}
+    <div>
+      <Group
+        gap="xs"
+        wrap="nowrap"
+        className={isHighlighted ? 'agent-highlighted' : undefined}
+        data-testid={`list-item-${id}`}
       >
-        ✕
-      </ActionIcon>
-    </Group>
+        <Checkbox
+          checked={completed}
+          onChange={() => onToggle(id)}
+          data-testid={`toggle-item-${id}`}
+          aria-label={`Toggle ${text}`}
+        />
+        <div className="flex-1 min-w-0">
+          <Text
+            size="sm"
+            td={completed ? 'line-through' : undefined}
+            c={completed ? 'dimmed' : undefined}
+            truncate
+          >
+            {text}
+          </Text>
+          {note && (
+            <Text size="xs" c="dimmed" truncate>
+              {note}
+            </Text>
+          )}
+        </div>
+        {quantity && quantity > 1 && (
+          <Badge size="sm" variant="light">
+            x{quantity}
+          </Badge>
+        )}
+        <ActionIcon
+          variant="subtle"
+          color="red"
+          size="sm"
+          onClick={() => onDelete(id)}
+          data-testid={`delete-item-${id}`}
+          aria-label={`Delete ${text}`}
+        >
+          ✕
+        </ActionIcon>
+      </Group>
+      {tooltipText && (
+        <AgentCallout text={tooltipText} onDismiss={clearEffects} />
+      )}
+    </div>
   )
 }

@@ -13,8 +13,12 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
+import { useMemo } from 'react'
 import { SortableListItem } from './SortableListItem'
 import { ListItemInput } from './ListItemInput'
+import { AgentCallout } from '../ui/AgentCallout'
+import { useAgentReadable } from '../../agent/hooks/useAgentReadable'
+import { useAgentEffects } from '../../agent/hooks/useAgentEffects'
 
 interface ItemData {
   id: string
@@ -49,6 +53,18 @@ export function ListCard({
   onDeleteList,
   onReorderItems,
 }: ListCardProps) {
+  // Agent integration: expose list context + subscribe to effects
+  const readableData = useMemo(
+    () => ({ name, itemCount: items.length, completedCount: items.filter((i) => i.completed).length }),
+    [name, items],
+  )
+  useAgentReadable({
+    id: `list:${id}`,
+    description: `List "${name}"`,
+    data: readableData,
+  })
+  const { isHighlighted, tooltipText, clearEffects } = useAgentEffects(`list:${id}`)
+
   const completedCount = items.filter((i) => i.completed).length
   const totalCount = items.length
 
@@ -85,9 +101,14 @@ export function ListCard({
       padding="md"
       radius="md"
       withBorder
+      className={isHighlighted ? 'agent-highlighted' : undefined}
       data-testid={`list-card-${id}`}
       style={color ? { borderTopColor: color, borderTopWidth: 3 } : undefined}
     >
+      {tooltipText && (
+        <AgentCallout text={tooltipText} onDismiss={clearEffects} />
+      )}
+
       <Group justify="space-between" mb="xs">
         <Group gap="xs">
           <Text fw={600} size="lg" data-testid={`list-name-${id}`}>
