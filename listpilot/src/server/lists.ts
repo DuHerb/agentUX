@@ -1,6 +1,8 @@
+'use server'
+
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
-import { requireAuth } from '../lib/auth';
+import { requireAuth } from '../lib/auth.server';
 import { db } from '../../db/index';
 import {
   createList,
@@ -27,14 +29,14 @@ export const getListsFn = createServerFn().handler(async () => {
 });
 
 export const getListItemsFn = createServerFn()
-  .validator(z.object({ listId: z.string() }))
+  .inputValidator(z.object({ listId: z.string() }))
   .handler(async ({ data }) => {
     await requireAuth();
     return getItemsByListId(db, data.listId);
   });
 
 export const createListFn = createServerFn()
-  .validator(
+  .inputValidator(
     z.object({
       name: z.string().min(1),
       color: z.string().optional(),
@@ -47,7 +49,7 @@ export const createListFn = createServerFn()
   });
 
 export const updateListFn = createServerFn()
-  .validator(
+  .inputValidator(
     z.object({
       id: z.string(),
       name: z.string().optional(),
@@ -62,7 +64,7 @@ export const updateListFn = createServerFn()
   });
 
 export const deleteListFn = createServerFn()
-  .validator(z.object({ id: z.string() }))
+  .inputValidator(z.object({ id: z.string() }))
   .handler(async ({ data }) => {
     await requireAuth();
     await deleteList(db, data.id);
@@ -70,7 +72,7 @@ export const deleteListFn = createServerFn()
   });
 
 export const reorderListsFn = createServerFn()
-  .validator(z.object({ orderedIds: z.array(z.string()) }))
+  .inputValidator(z.object({ orderedIds: z.array(z.string()) }))
   .handler(async ({ data }) => {
     const userId = await requireAuth();
     await reorderLists(db, userId, data.orderedIds);
@@ -80,7 +82,7 @@ export const reorderListsFn = createServerFn()
 // ── Item Server Functions ─────────────────────────────────────────────────────
 
 export const createItemFn = createServerFn()
-  .validator(
+  .inputValidator(
     z.object({
       listId: z.string(),
       text: z.string().min(1),
@@ -94,7 +96,7 @@ export const createItemFn = createServerFn()
   });
 
 export const updateItemFn = createServerFn()
-  .validator(
+  .inputValidator(
     z.object({
       id: z.string(),
       text: z.string().optional(),
@@ -109,7 +111,7 @@ export const updateItemFn = createServerFn()
   });
 
 export const deleteItemFn = createServerFn()
-  .validator(z.object({ id: z.string() }))
+  .inputValidator(z.object({ id: z.string() }))
   .handler(async ({ data }) => {
     await requireAuth();
     await deleteItem(db, data.id);
@@ -117,14 +119,14 @@ export const deleteItemFn = createServerFn()
   });
 
 export const toggleItemFn = createServerFn()
-  .validator(z.object({ id: z.string() }))
+  .inputValidator(z.object({ id: z.string() }))
   .handler(async ({ data }) => {
     await requireAuth();
     return toggleItem(db, data.id);
   });
 
 export const reorderItemsFn = createServerFn()
-  .validator(
+  .inputValidator(
     z.object({
       listId: z.string(),
       orderedIds: z.array(z.string()),

@@ -1,3 +1,5 @@
+'use server'
+
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 
 const SESSION_SECRET = process.env.SESSION_SECRET ?? 'listpilot-dev-secret-key-change-me!';
