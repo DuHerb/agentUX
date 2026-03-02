@@ -7,7 +7,7 @@
 | Runtime | Bun | latest | — |
 | Framework | TanStack Start | beta | `@tanstack/react-start`, `@tanstack/react-start/plugin/vite` |
 | Router | TanStack Router | latest | `@tanstack/react-router` |
-| AI SDK | TanStack AI | alpha | `@tanstack/ai`, `@tanstack/ai-react`, `@tanstack/ai-anthropic` |
+| AI SDK | TanStack AI | alpha | `@tanstack/ai`, `@tanstack/ai-react`, `@tanstack/ai-gemini` |
 | UI Components | Mantine | v8 | `@mantine/core`, `@mantine/hooks` |
 | CSS | Tailwind CSS | v4 | `@tailwindcss/vite` |
 | ORM | Drizzle ORM | latest | `drizzle-orm`, `drizzle-orm/bun-sqlite` |
