@@ -2,7 +2,7 @@ import { defineEventHandler, readBody, getCookie } from 'h3'
 import { validateSessionCookie, COOKIE_NAME } from '../../../src/lib/session'
 import { TanStackChatAdapter } from '../../../src/ai/adapters/tanstack-ai-adapter'
 import { createServerTools } from '../../../src/ai/tools'
-import { buildSystemPrompt } from '../../../src/ai/system-prompt'
+import { buildSystemPrompt, buildReadableContextBlock } from '../../../src/ai/system-prompt'
 import { db } from '../../../db'
 import {
   createConversation,
@@ -31,9 +31,17 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  const body = await readBody<{ messages?: ModelMessage[]; conversationId?: string }>(event)
+  const body = await readBody<{
+    messages?: ModelMessage[]
+    data?: {
+      conversationId?: string
+      readableContext?: Record<string, { description: string; data: unknown }>
+    }
+    conversationId?: string
+  }>(event)
   const messages: ModelMessage[] = body?.messages ?? []
-  const conversationId: string | undefined = body?.conversationId
+  const conversationId: string | undefined = body?.data?.conversationId ?? body?.conversationId
+  const readableContext = body?.data?.readableContext
 
   // Get or create conversation
   let convId = conversationId
@@ -65,10 +73,13 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  // Build system prompt with user's current lists
-  const systemPrompt = await buildSystemPrompt(userId)
+  // Build system prompt with user's current lists + UI context
+  let systemPrompt = await buildSystemPrompt(userId)
+  if (readableContext && Object.keys(readableContext).length > 0) {
+    systemPrompt += buildReadableContextBlock(readableContext)
+  }
 
-  // Create server tools configured for this user
+  // Create server tools configured for this user (includes highlight_list)
   const tools = createServerTools(userId)
 
   // Create streaming response

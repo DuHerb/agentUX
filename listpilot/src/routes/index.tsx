@@ -2,7 +2,6 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
 import { useState, useMemo } from 'react'
 import { Loader, Center } from '@mantine/core'
-import { useChat, fetchServerSentEvents } from '@tanstack/ai-react'
 import { AppShell } from '../components/layout/AppShell'
 import { ListGrid } from '../components/lists/ListGrid'
 import { CreateListDialog } from '../components/lists/CreateListDialog'
@@ -23,6 +22,7 @@ import {
   useCreateConversation,
 } from '../hooks/useConversations'
 import { getListItemsFn } from '../server/lists'
+import { useAgentChat } from '../agent/hooks/useAgentChat'
 
 export const Route = createFileRoute('/')({
   component: Dashboard,
@@ -60,13 +60,9 @@ function Dashboard() {
     sendMessage,
     isLoading: chatLoading,
     setMessages: setChatMessages,
-  } = useChat({
-    connection: fetchServerSentEvents('/api/chat', () => ({
-      credentials: 'include' as RequestCredentials,
-    })),
-    body: { conversationId: activeConversationId },
+  } = useAgentChat({
+    conversationId: activeConversationId,
     onFinish: () => {
-      // Invalidate lists since tools may have modified them
       queryClient.invalidateQueries({ queryKey: ['lists'] })
       queryClient.invalidateQueries({ queryKey: ['listItems'] })
       queryClient.invalidateQueries({ queryKey: ['conversations'] })

@@ -7,6 +7,7 @@ import {
 import { MantineProvider, ColorSchemeScript } from '@mantine/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState } from 'react'
+import { AgentProvider } from '../agent/AgentProvider'
 
 import appCss from '../styles.css?url'
 import mantineCss from '@mantine/core/styles.css?url'
@@ -49,7 +50,9 @@ function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <MantineProvider>
-        <Outlet />
+        <AgentProvider>
+          <Outlet />
+        </AgentProvider>
       </MantineProvider>
     </QueryClientProvider>
   )
