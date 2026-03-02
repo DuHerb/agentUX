@@ -7,10 +7,13 @@ import { nitro } from 'nitro/vite'
 
 export default defineConfig({
   plugins: [
-    nitro({ preset: 'bun' }),
+    nitro({ preset: 'bun', scanDirs: ['server'] }),
     tsconfigPaths({ projects: ['./tsconfig.json'] }),
     tailwindcss(),
     tanstackStart(),
     viteReact(),
   ],
+  optimizeDeps: {
+    exclude: ['@node-rs/argon2'],
+  },
 })
