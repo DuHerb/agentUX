@@ -25,6 +25,13 @@ migrate(db, { migrationsFolder: './db/migrations' });
 
 console.log('Seeding database...');
 
+// Clear existing data (order matters for foreign keys)
+sqlite.exec('DELETE FROM messages;');
+sqlite.exec('DELETE FROM conversations;');
+sqlite.exec('DELETE FROM list_items;');
+sqlite.exec('DELETE FROM lists;');
+sqlite.exec('DELETE FROM users;');
+
 // Create test user
 const passwordHash = await hash('password123');
 const user = await createUser(db, {

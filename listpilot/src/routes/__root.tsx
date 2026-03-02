@@ -25,6 +25,7 @@ export const Route = createRootRoute({
   }),
   component: RootLayout,
   shellComponent: RootDocument,
+  notFoundComponent: () => <div>Page not found</div>,
 })
 
 function RootDocument({ children }: { children: React.ReactNode }) {

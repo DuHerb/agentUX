@@ -1,4 +1,4 @@
-import { eq, asc, and } from 'drizzle-orm';
+import { eq, asc } from 'drizzle-orm';
 import { listItems } from '../schema';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 
@@ -86,7 +86,7 @@ export async function toggleItem(db: DB, id: string) {
 
 export async function reorderItems(
   db: DB,
-  listId: string,
+  _listId: string,
   orderedIds: string[],
 ) {
   for (let i = 0; i < orderedIds.length; i++) {

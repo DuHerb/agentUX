@@ -1,15 +1,16 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useQuery } from '@tanstack/react-query'
+import { createFileRoute, redirect } from '@tanstack/react-router'
+import { useQueries, useQueryClient } from '@tanstack/react-query'
 import { useState, useMemo } from 'react'
 import { Loader, Center } from '@mantine/core'
+import { useChat, fetchServerSentEvents } from '@tanstack/ai-react'
 import { AppShell } from '../components/layout/AppShell'
 import { ListGrid } from '../components/lists/ListGrid'
 import { CreateListDialog } from '../components/lists/CreateListDialog'
 import { EditListDialog } from '../components/lists/EditListDialog'
+import { ChatPanel } from '../components/chat/ChatPanel'
 import { getSessionFn } from '../lib/auth'
 import {
   useLists,
-  useListItems,
   useCreateList,
   useUpdateList,
   useDeleteList,
@@ -17,6 +18,10 @@ import {
   useDeleteItem,
   useToggleItem,
 } from '../hooks/useLists'
+import {
+  useConversations,
+  useCreateConversation,
+} from '../hooks/useConversations'
 import { getListItemsFn } from '../server/lists'
 
 export const Route = createFileRoute('/')({
@@ -24,7 +29,7 @@ export const Route = createFileRoute('/')({
   beforeLoad: async () => {
     const session = await getSessionFn()
     if (!session.user) {
-      throw { redirect: { to: '/login' } }
+      throw redirect({ to: '/login' })
     }
     return { user: session.user }
   },
@@ -32,7 +37,6 @@ export const Route = createFileRoute('/')({
 
 function Dashboard() {
   const { user } = Route.useRouteContext()
-  const navigate = useNavigate()
 
   const { data: lists, isLoading: listsLoading } = useLists()
   const createList = useCreateList()
@@ -45,15 +49,37 @@ function Dashboard() {
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
   const [editingListId, setEditingListId] = useState<string | null>(null)
 
-  // Fetch items for all lists
-  const listIds = lists?.map((l) => l.id) ?? []
-  const itemQueries = listIds.map((id) =>
-    useQuery({
-      queryKey: ['listItems', id],
-      queryFn: () => getListItemsFn({ data: { listId: id } }),
-      enabled: !!id,
-    }),
-  )
+  // Chat / conversations
+  const queryClient = useQueryClient()
+  const { data: conversations } = useConversations()
+  const createConversation = useCreateConversation()
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null)
+
+  const {
+    messages: chatMessages,
+    sendMessage,
+    isLoading: chatLoading,
+    setMessages: setChatMessages,
+  } = useChat({
+    connection: fetchServerSentEvents('/api/chat', () => ({
+      credentials: 'include' as RequestCredentials,
+    })),
+    body: { conversationId: activeConversationId },
+    onFinish: () => {
+      // Invalidate lists since tools may have modified them
+      queryClient.invalidateQueries({ queryKey: ['lists'] })
+      queryClient.invalidateQueries({ queryKey: ['listItems'] })
+      queryClient.invalidateQueries({ queryKey: ['conversations'] })
+    },
+  })
+
+  // Fetch items for all lists (useQueries — safe with dynamic list count)
+  const itemQueries = useQueries({
+    queries: (lists ?? []).map((list) => ({
+      queryKey: ['listItems', list.id],
+      queryFn: () => getListItemsFn({ data: { listId: list.id } }),
+    })),
+  })
 
   // Combine lists with their items
   const listsWithItems = useMemo(() => {
@@ -62,13 +88,40 @@ function Dashboard() {
       ...list,
       items: itemQueries[i]?.data ?? [],
     }))
-  }, [lists, itemQueries.map((q) => q.data)])
+  }, [lists, itemQueries])
 
   const editingList = lists?.find((l) => l.id === editingListId)
 
+  const chatAside = (
+    <ChatPanel
+      messages={chatMessages}
+      conversations={(conversations ?? []).map((c) => ({
+        id: c.id,
+        title: c.title,
+      }))}
+      activeConversationId={activeConversationId}
+      isLoading={chatLoading}
+      onSend={(text) => {
+        sendMessage(text)
+      }}
+      onSelectConversation={(id) => {
+        setActiveConversationId(id)
+        setChatMessages([])
+      }}
+      onCreateConversation={() => {
+        createConversation.mutate(undefined, {
+          onSuccess: (conv) => {
+            setActiveConversationId(conv.id)
+            setChatMessages([])
+          },
+        })
+      }}
+    />
+  )
+
   if (listsLoading) {
     return (
-      <AppShell username={user.username}>
+      <AppShell username={user.username} aside={chatAside}>
         <Center className="min-h-[300px]">
           <Loader data-testid="loading-spinner" />
         </Center>
@@ -77,7 +130,7 @@ function Dashboard() {
   }
 
   return (
-    <AppShell username={user.username}>
+    <AppShell username={user.username} aside={chatAside}>
       <ListGrid
         lists={listsWithItems}
         onToggleItem={(itemId) => {

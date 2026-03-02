@@ -69,7 +69,7 @@ export async function deleteList(db: DB, id: string) {
 
 export async function reorderLists(
   db: DB,
-  userId: string,
+  _userId: string,
   orderedIds: string[],
 ) {
   for (let i = 0; i < orderedIds.length; i++) {
