@@ -8,7 +8,7 @@
 | Framework | TanStack Start | beta | `@tanstack/react-start`, `@tanstack/react-start/plugin/vite` |
 | Router | TanStack Router | latest | `@tanstack/react-router` |
 | AI SDK | TanStack AI | alpha | `@tanstack/ai`, `@tanstack/ai-react`, `@tanstack/ai-gemini` |
-| UI Components | Mantine | v8 | `@mantine/core`, `@mantine/hooks` |
+| UI Components | Mantine | v8.x | `@mantine/core`, `@mantine/hooks` |
 | CSS | Tailwind CSS | v4 | `@tailwindcss/vite` |
 | ORM | Drizzle ORM | latest | `drizzle-orm`, `drizzle-orm/bun-sqlite` |
 | Database | SQLite | bun:sqlite | `bun:sqlite` |
@@ -43,7 +43,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 
 export const getList = createServerFn()
-  .validator(z.object({ id: z.string() }))
+  .inputValidator(z.object({ id: z.string() }))
   .handler(async ({ data }) => {
     return findListById(db, data.id);
   });
@@ -107,18 +107,39 @@ TanStack Start is a Vite plugin. The config uses `tanstackStart()` + `nitro()` +
 import { defineConfig } from 'vite';
 import { tanstackStart } from '@tanstack/react-start/plugin/vite';
 import { nitro } from 'nitro/vite';
+import tsconfigPaths from 'vite-tsconfig-paths';
 import viteReact from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
   plugins: [
-    tanstackStart(),
-    nitro({ preset: 'bun' }),
+    nitro({ preset: 'bun', scanDirs: ['server'] }),
+    tsconfigPaths({ projects: ['./tsconfig.json'] }),
     tailwindcss(),
+    tanstackStart(),
     viteReact(),
   ],
+  optimizeDeps: {
+    exclude: ['@node-rs/argon2'],
+  },
 });
 ```
+
+### Server/Client Boundary
+
+TanStack Start has an import-protection plugin that prevents server-only modules (`bun:sqlite`, `@node-rs/argon2`, `node:crypto`) from being bundled for the browser.
+
+**Pattern:** Split modules that need both client and server access:
+- `auth.ts` — Client-safe `createServerFn` wrappers with lazy `import()` for server-only deps
+- `auth.server.ts` — All server-only logic (password hashing, session crypto)
+
+Server functions in `src/server/*.ts` use `createServerFn()` and are safe to import from client code.
+
+### Nitro API Routes
+
+Nitro routes live in `server/routes/` (separate from TanStack Start file-based routes in `src/routes/`). File naming convention: `chat.post.ts` → `POST /api/chat`.
+
+**Important:** Nitro does NOT auto-discover routes without `scanDirs: ['server']` in the vite config.
 
 ### Testing
 
@@ -126,6 +147,7 @@ export default defineConfig({
 - `seedTestUser()` — creates a user with known credentials
 - `seedTestLists()` — creates sample lists/items for a user
 - Stub adapter for deterministic E2E tests (no real LLM calls)
+- Use `happy-dom` (not `jsdom`) in vitest.config.ts — jsdom 28 is incompatible with Bun
 
 ### File Structure
 
@@ -141,8 +163,15 @@ listpilot/
       tools/          # Server tool definitions
       system-prompt.ts
     server/           # Server functions (createServerFn)
+    lib/
+      auth.ts         # Client-safe auth wrappers
+      auth.server.ts  # Server-only auth logic
+      session.ts      # Session cookie encrypt/decrypt
     router.tsx        # TanStack Router setup
     styles.css        # Global styles (Tailwind import)
+  server/
+    routes/
+      api/            # Nitro API routes (e.g., chat.post.ts)
   db/
     schema.ts         # Drizzle table definitions
     index.ts          # DB connection + createTestDb
