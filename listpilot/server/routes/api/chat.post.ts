@@ -3,6 +3,7 @@ import { validateSessionCookie, COOKIE_NAME } from '../../../src/lib/session'
 import { TanStackChatAdapter } from '../../../src/ai/adapters/tanstack-ai-adapter'
 import { createServerTools } from '../../../src/ai/tools'
 import { buildSystemPrompt, buildReadableContextBlock } from '../../../src/ai/system-prompt'
+import type { ReadableSnapshot } from '../../../src/agent/types'
 import { db } from '../../../db'
 import {
   createConversation,
@@ -35,7 +36,7 @@ export default defineEventHandler(async (event) => {
     messages?: ModelMessage[]
     data?: {
       conversationId?: string
-      readableContext?: Record<string, { description: string; data: unknown }>
+      readableContext?: ReadableSnapshot
     }
     conversationId?: string
   }>(event)

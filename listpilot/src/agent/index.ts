@@ -1,5 +1,6 @@
 // Types
-export type { AgentReadable, AgentAction, AgentEffect, AgentJSONSchema } from './types'
+export type { AgentReadable, AgentAction, AgentEffect, AgentJSONSchema, AgentTargetPrefix, ReadableSnapshot } from './types'
+export { agentTargetId } from './types'
 
 // Registry
 export { createAgentRegistry, type AgentRegistry } from './registry'

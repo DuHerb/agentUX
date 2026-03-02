@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { Checkbox, Group, Text, ActionIcon, Badge } from '@mantine/core'
 import { useAgentReadable } from '../../agent/hooks/useAgentReadable'
 import { useAgentEffects } from '../../agent/hooks/useAgentEffects'
+import { agentTargetId } from '../../agent/types'
 import { AgentCallout } from '../ui/AgentCallout'
 
 interface ListItemProps {
@@ -27,12 +28,13 @@ export function ListItem({
     () => ({ text, completed, quantity }),
     [text, completed, quantity],
   )
+  const targetId = agentTargetId('item', id)
   useAgentReadable({
-    id: `item:${id}`,
+    id: targetId,
     description: `Item "${text}"`,
     data: readableData,
   })
-  const { isHighlighted, tooltipText, clearEffects } = useAgentEffects(`item:${id}`)
+  const { isHighlighted, tooltipText, clearEffects } = useAgentEffects(targetId)
 
   return (
     <div>

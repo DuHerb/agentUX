@@ -28,6 +28,15 @@ export interface AgentAction {
   handler: (args: any) => Promise<string> | string
 }
 
+/** Valid prefixes for agent target IDs */
+export type AgentTargetPrefix = 'list' | 'item'
+
+/** Build a typed target ID from prefix + entity ID */
+export const agentTargetId = (prefix: AgentTargetPrefix, id: string) => `${prefix}:${id}`
+
+/** Snapshot of all readable context sent to the LLM */
+export type ReadableSnapshot = Record<string, { description: string; data: unknown }>
+
 /** A visual effect dispatched to a component */
 export interface AgentEffect {
   type: 'highlight' | 'tooltip'

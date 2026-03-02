@@ -1,4 +1,5 @@
 import type { AgentAction } from '../types'
+import { agentTargetId } from '../types'
 import type { AgentRegistry } from '../registry'
 
 export function createHighlightListAction(registry: AgentRegistry): AgentAction {
@@ -20,7 +21,7 @@ export function createHighlightListAction(registry: AgentRegistry): AgentAction 
     handler(args: { listId: string }) {
       registry.dispatchEffect({
         type: 'highlight',
-        targetId: `list:${args.listId}`,
+        targetId: agentTargetId('list', args.listId),
       })
       return `Highlighted list ${args.listId}`
     },

@@ -19,6 +19,7 @@ import { ListItemInput } from './ListItemInput'
 import { AgentCallout } from '../ui/AgentCallout'
 import { useAgentReadable } from '../../agent/hooks/useAgentReadable'
 import { useAgentEffects } from '../../agent/hooks/useAgentEffects'
+import { agentTargetId } from '../../agent/types'
 
 interface ItemData {
   id: string
@@ -53,20 +54,21 @@ export function ListCard({
   onDeleteList,
   onReorderItems,
 }: ListCardProps) {
+  const completedCount = items.filter((i) => i.completed).length
+  const totalCount = items.length
+
   // Agent integration: expose list context + subscribe to effects
   const readableData = useMemo(
-    () => ({ name, itemCount: items.length, completedCount: items.filter((i) => i.completed).length }),
-    [name, items],
+    () => ({ name, itemCount: totalCount, completedCount }),
+    [name, totalCount, completedCount],
   )
+  const targetId = agentTargetId('list', id)
   useAgentReadable({
-    id: `list:${id}`,
+    id: targetId,
     description: `List "${name}"`,
     data: readableData,
   })
-  const { isHighlighted, tooltipText, clearEffects } = useAgentEffects(`list:${id}`)
-
-  const completedCount = items.filter((i) => i.completed).length
-  const totalCount = items.length
+  const { isHighlighted, tooltipText, clearEffects } = useAgentEffects(targetId)
 
   // Sort: incomplete first, then completed
   const sortedItems = [...items].sort((a, b) => {

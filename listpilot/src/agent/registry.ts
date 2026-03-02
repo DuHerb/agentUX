@@ -1,4 +1,4 @@
-import type { AgentReadable, AgentAction, AgentEffect } from './types'
+import type { AgentReadable, AgentAction, AgentEffect, ReadableSnapshot } from './types'
 
 type Listener = () => void
 type EffectCallback = (effect: AgentEffect) => void
@@ -10,7 +10,7 @@ export interface AgentRegistry {
   unregisterAction(id: string): void
   dispatchEffect(effect: AgentEffect): void
   subscribeEffects(targetId: string, callback: EffectCallback): () => void
-  getReadableSnapshot(): Record<string, { description: string; data: unknown }>
+  getReadableSnapshot(): ReadableSnapshot
   getActions(): AgentAction[]
   subscribe(listener: Listener): () => void
   getSnapshot(): number // version counter for useSyncExternalStore
@@ -71,7 +71,7 @@ export function createAgentRegistry(): AgentRegistry {
     },
 
     getReadableSnapshot() {
-      const snapshot: Record<string, { description: string; data: unknown }> = {}
+      const snapshot: ReadableSnapshot = {}
       for (const [id, r] of readables) {
         snapshot[id] = { description: r.description, data: r.data }
       }

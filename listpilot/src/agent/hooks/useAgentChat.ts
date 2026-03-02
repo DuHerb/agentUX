@@ -2,6 +2,7 @@ import { useContext, useCallback, useSyncExternalStore } from 'react'
 import { useChat, fetchServerSentEvents } from '@tanstack/ai-react'
 import type { UseChatReturn } from '@tanstack/ai-react'
 import { AgentRegistryContext } from '../AgentProvider'
+import { agentTargetId } from '../types'
 
 interface UseAgentChatOptions {
   conversationId?: string | null
@@ -39,12 +40,12 @@ export function useAgentChat(options: UseAgentChatOptions): UseChatReturn {
         if (chunk.toolName === 'highlight_list') {
           const listId = input?.listId
           if (listId) {
-            registry.dispatchEffect({ type: 'highlight', targetId: `list:${listId}` })
+            registry.dispatchEffect({ type: 'highlight', targetId: agentTargetId('list', listId) })
           }
         } else if (chunk.toolName === 'highlight_item') {
           const itemId = input?.itemId
           if (itemId) {
-            registry.dispatchEffect({ type: 'highlight', targetId: `item:${itemId}` })
+            registry.dispatchEffect({ type: 'highlight', targetId: agentTargetId('item', itemId) })
           }
         } else if (chunk.toolName === 'show_tooltip') {
           const targetId = input?.targetId
