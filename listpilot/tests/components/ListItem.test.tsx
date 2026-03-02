@@ -1,6 +1,6 @@
-// @vitest-environment jsdom
-import { render, screen, fireEvent } from '@testing-library/react'
-import { describe, it, expect, vi } from 'vitest'
+// @vitest-environment happy-dom
+import { render, screen, fireEvent, cleanup } from '@testing-library/react'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { MantineProvider } from '@mantine/core'
 import { ListItem } from '../../src/components/lists/ListItem'
 
@@ -9,6 +9,8 @@ function renderWithProviders(ui: React.ReactElement) {
 }
 
 describe('ListItem', () => {
+  afterEach(cleanup)
+
   const defaultProps = {
     id: 'item-1',
     text: 'Milk',

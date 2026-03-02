@@ -1,6 +1,6 @@
-// @vitest-environment jsdom
-import { render, screen, fireEvent } from '@testing-library/react'
-import { describe, it, expect, vi } from 'vitest'
+// @vitest-environment happy-dom
+import { render, screen, fireEvent, cleanup } from '@testing-library/react'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { MantineProvider } from '@mantine/core'
 import { ListGrid } from '../../src/components/lists/ListGrid'
 
@@ -9,6 +9,8 @@ function renderWithProviders(ui: React.ReactElement) {
 }
 
 describe('ListGrid', () => {
+  afterEach(cleanup)
+
   const lists = [
     {
       id: 'list-1',

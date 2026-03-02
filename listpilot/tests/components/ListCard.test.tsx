@@ -1,6 +1,6 @@
-// @vitest-environment jsdom
-import { render, screen, fireEvent } from '@testing-library/react'
-import { describe, it, expect, vi } from 'vitest'
+// @vitest-environment happy-dom
+import { render, screen, fireEvent, cleanup } from '@testing-library/react'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { MantineProvider } from '@mantine/core'
 import { ListCard } from '../../src/components/lists/ListCard'
 
@@ -9,6 +9,8 @@ function renderWithProviders(ui: React.ReactElement) {
 }
 
 describe('ListCard', () => {
+  afterEach(cleanup)
+
   const items = [
     { id: 'i1', text: 'Milk', completed: false, quantity: 1 },
     { id: 'i2', text: 'Eggs', completed: true, quantity: 12 },
